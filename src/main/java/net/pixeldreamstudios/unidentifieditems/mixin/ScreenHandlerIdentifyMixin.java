@@ -36,32 +36,26 @@ public abstract class ScreenHandlerIdentifyMixin {
         if (!UnidentifiedItemHandler.isUnidentified(target)) return;
 
         if (!player.getWorld().isClient()) {
-            // identify the item
+
             UnidentifiedItemHandler.identify(target);
 
-            // consume scroll (not in creative)
             if (!player.isInCreativeMode()) {
                 cursor.decrement(1);
-                // IMPORTANT: push the new cursor stack into the handler
-                handler.setCursorStack(cursor);          // or handler.setCursorStack(cursor.copy());
+                handler.setCursorStack(cursor);
             }
 
-            // write back the slot + notify
             targetSlot.setStack(target);
             targetSlot.markDirty();
 
-            // optional fx
             player.getWorld().syncWorldEvent(WorldEvents.OMINOUS_ITEM_SPAWNER_SPAWNS_ITEM, player.getBlockPos(), 0);
             if (player.getWorld() instanceof ServerWorld sw) {
                 sw.spawnParticles(ParticleTypes.WITCH, player.getX(), player.getY() + 1.0, player.getZ(),
                         20, 0.4, 0.8, 0.4, 0.0);
             }
 
-            // ensure the client sees both slot + cursor changes
             handler.sendContentUpdates();
         }
 
-        // stop vanilla swap behavior
         ci.cancel();
     }
 }

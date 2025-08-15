@@ -30,7 +30,6 @@ public class ApplyUnidentifiedFunction extends ConditionalLootFunction {
         UnidentifiedItemsConfig cfg = UnidentifiedItemsConfig.INSTANCE;
         if (!cfg.enabled) return stack;
 
-        // Per-stack chance
         if (context.getRandom().nextDouble() >= cfg.chance) return stack;
 
         Identifier id = Registries.ITEM.getId(stack.getItem());

@@ -16,6 +16,5 @@ public final class ModItems {
     }
 
     public static void register() {
-        // no-op; just loads class to trigger static init if you prefer
-    }
+        }
 }

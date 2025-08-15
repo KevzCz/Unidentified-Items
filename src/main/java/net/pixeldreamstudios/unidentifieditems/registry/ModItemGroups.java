@@ -19,10 +19,9 @@ public final class ModItemGroups {
                     .displayName(Text.translatable("itemGroup.unidentified_items"))
                     .entries((ctx, entries) -> {
                         entries.add(ModItems.IDENTIFY_SCROLL);
-                        // add more mod items here later
                     })
                     .build()
     );
 
-    public static void register() { /* class load only */ }
+    public static void register() {  }
 }
