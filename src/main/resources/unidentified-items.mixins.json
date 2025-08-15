@@ -1,0 +1,16 @@
+{
+	"required": true,
+	"package": "net.pixeldreamstudios.unidentifieditems.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"mixins": [
+		"ItemStackMixin",
+		"ItemStackSetMixin",
+		"ScreenHandlerIdentifyMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"overwrites": {
+		"requireAnnotations": true
+	}
+}
