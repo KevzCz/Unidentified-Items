@@ -3,15 +3,15 @@
 	"id": "unidentified-items",
 	"version": "${version}",
 	"name": "Unidentified Items",
-	"description": "This is an example description! Tell everyone what your mod is about!",
+	"description": "Unidentified Items will appear in your loot tables!",
 	"authors": [
 		"Me!"
 	],
 	"contact": {
-		"homepage": "https://fabricmc.net/",
-		"sources": "https://github.com/FabricMC/fabric-example-mod"
+		"homepage": "https://www.curseforge.com/minecraft/mc-mods/unidentified-items",
+		"sources": "https://github.com/KevzCz/Unidentified-Items"
 	},
-	"license": "CC0-1.0",
+	"license": "MIT",
 	"icon": "assets/unidentified-items/icon.png",
 	"environment": "*",
 	"entrypoints": {
