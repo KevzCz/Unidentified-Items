@@ -21,6 +21,7 @@ public class UnidentifiedItemsConfig {
     private static final Path CONFIG_PATH = FabricLoader.getInstance().getConfigDir().resolve("unidentified_items.json");
 
     public boolean enabled = true;
+    public boolean simple_mode = true;
     public double chance = 0.25;
     public List<String> item_ids = new ArrayList<>();
     public List<String> item_tags = new ArrayList<>();

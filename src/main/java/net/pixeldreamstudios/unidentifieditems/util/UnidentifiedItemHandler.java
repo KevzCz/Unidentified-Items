@@ -6,20 +6,83 @@ import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.util.Identifier;
+import net.pixeldreamstudios.unidentifieditems.config.UnidentifiedItemsConfig;
+import net.pixeldreamstudios.unidentifieditems.registry.ModItems;
 
 import java.lang.reflect.Constructor;
 import java.lang.reflect.Method;
 import java.lang.reflect.RecordComponent;
+import java.util.Optional;
 
 public class UnidentifiedItemHandler {
     private static final String NBT_KEY_ORIGINAL_NAME = "OriginalName";
     private static final String NBT_KEY_ORIGINAL_TIER = "OriginalTier";
     private static final String NBT_KEY_ORIGINAL_TIER_COMPONENT = "OriginalTierComponent";
 
-    public static void makeUnidentified(ItemStack stack) {
+    private static final String ROOT = "unidentified_items";
+    private static final String SAVED_STACK = "SavedStack";
+
+    public static boolean canIdentify(ItemStack stack) {
+        return isSimpleMasked(stack) || isMysteryItem(stack);
+    }
+
+    public static boolean isMysteryItem(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (!stack.isOf(ModItems.MYSTERY_ITEM)) return false;
+        NbtComponent data = stack.get(DataComponentTypes.CUSTOM_DATA);
+        if (data == null || data.getNbt() == null) return false;
+        NbtCompound root = data.getNbt().getCompound(ROOT);
+        return root.contains(SAVED_STACK);
+    }
+
+    public static ItemStack wrapToMystery(ItemStack original, RegistryWrapper.WrapperLookup registries) {
+        ItemStack placeholder = new ItemStack(ModItems.MYSTERY_ITEM);
+        NbtCompound root = new NbtCompound();
+        NbtCompound encoded = (NbtCompound) original.encode(registries);
+        root.put(SAVED_STACK, encoded);
+        NbtCompound wrapper = new NbtCompound();
+        wrapper.put(ROOT, root);
+        placeholder.set(DataComponentTypes.CUSTOM_DATA, NbtComponent.of(wrapper));
+        return placeholder;
+    }
+
+    public static Optional<ItemStack> unwrapMystery(ItemStack placeholder, RegistryWrapper.WrapperLookup registries) {
+        if (!isMysteryItem(placeholder)) return Optional.empty();
+        NbtComponent data = placeholder.get(DataComponentTypes.CUSTOM_DATA);
+        if (data == null || data.getNbt() == null) return Optional.empty();
+        NbtCompound saved = data.getNbt().getCompound(ROOT).getCompound(SAVED_STACK);
+        return ItemStack.fromNbt(registries, saved);
+    }
+
+    public static ItemStack identifyReturnNew(ItemStack stack, RegistryWrapper.WrapperLookup registries) {
+        if (isMysteryItem(stack)) {
+            Optional<ItemStack> restored = unwrapMystery(stack, registries);
+            return restored.orElse(stack);
+        }
+        if (isSimpleMasked(stack)) {
+            identifySimple(stack);
+            return stack;
+        }
+        return stack;
+    }
+
+    public static boolean isUnidentified(ItemStack stack) {
+        return isSimpleMasked(stack);
+    }
+
+    public static boolean isSimpleMasked(ItemStack stack) {
+        if (stack == null || stack.isEmpty()) return false;
+        if (!stack.contains(DataComponentTypes.CUSTOM_DATA)) return false;
+        NbtComponent component = stack.get(DataComponentTypes.CUSTOM_DATA);
+        return component != null && component.getNbt() != null
+                && (component.getNbt().contains(NBT_KEY_ORIGINAL_NAME) || component.getNbt().contains(NBT_KEY_ORIGINAL_TIER));
+    }
+
+    public static void makeUnidentifiedSimple(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
-        if (isUnidentified(stack)) return;
+        if (isSimpleMasked(stack)) return;
 
         NbtComponent existing = stack.get(DataComponentTypes.CUSTOM_DATA);
         NbtCompound tag = existing != null && existing.getNbt() != null ? existing.getNbt().copy() : new NbtCompound();
@@ -37,6 +100,7 @@ public class UnidentifiedItemHandler {
 
     public static void ensureTierCaptured(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
+        if (stack.isOf(ModItems.MYSTERY_ITEM)) return;
 
         NbtComponent existing = stack.get(DataComponentTypes.CUSTOM_DATA);
         NbtCompound tag = existing != null && existing.getNbt() != null ? existing.getNbt().copy() : new NbtCompound();
@@ -58,9 +122,9 @@ public class UnidentifiedItemHandler {
         }
     }
 
-    public static void identify(ItemStack stack) {
+    public static void identifySimple(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return;
-        if (!isUnidentified(stack)) return;
+        if (!isSimpleMasked(stack)) return;
 
         NbtComponent component = stack.get(DataComponentTypes.CUSTOM_DATA);
         if (component == null || component.getNbt() == null) return;
@@ -96,14 +160,6 @@ public class UnidentifiedItemHandler {
             }
             if (!ok) setTierFallback(stack, restore);
         }
-    }
-
-    public static boolean isUnidentified(ItemStack stack) {
-        if (stack == null || stack.isEmpty()) return false;
-        if (!stack.contains(DataComponentTypes.CUSTOM_DATA)) return false;
-        NbtComponent component = stack.get(DataComponentTypes.CUSTOM_DATA);
-        return component != null && component.getNbt() != null
-                && (component.getNbt().contains(NBT_KEY_ORIGINAL_NAME) || component.getNbt().contains(NBT_KEY_ORIGINAL_TIER));
     }
 
     private static boolean isTieredNamespace(Identifier id) {
@@ -207,7 +263,6 @@ public class UnidentifiedItemHandler {
 
     private static boolean setTierOnSlot(ItemStack stack, TierSlot slot, Identifier newTier) {
         ComponentType<?> type = slot.type;
-        Identifier compId = slot.compId;
         Object currentValue = slot.value;
 
         if (currentValue instanceof Identifier) {

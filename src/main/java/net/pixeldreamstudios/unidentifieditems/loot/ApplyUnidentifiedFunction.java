@@ -9,6 +9,7 @@ import net.minecraft.loot.context.LootContext;
 import net.minecraft.loot.function.ConditionalLootFunction;
 import net.minecraft.loot.function.LootFunctionType;
 import net.minecraft.registry.Registries;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.registry.tag.TagKey;
 import net.minecraft.util.Identifier;
 import net.pixeldreamstudios.unidentifieditems.config.UnidentifiedItemsConfig;
@@ -29,7 +30,6 @@ public class ApplyUnidentifiedFunction extends ConditionalLootFunction {
     protected ItemStack process(ItemStack stack, LootContext context) {
         UnidentifiedItemsConfig cfg = UnidentifiedItemsConfig.INSTANCE;
         if (!cfg.enabled) return stack;
-
         if (context.getRandom().nextDouble() >= cfg.chance) return stack;
 
         Identifier id = Registries.ITEM.getId(stack.getItem());
@@ -46,8 +46,14 @@ public class ApplyUnidentifiedFunction extends ConditionalLootFunction {
 
         if (!allowed) return stack;
 
-        UnidentifiedItemHandler.makeUnidentified(stack);
-        return stack;
+        if (cfg.simple_mode) {
+            UnidentifiedItemHandler.makeUnidentifiedSimple(stack);
+            return stack;
+        } else {
+            if (stack.getCount() != 1) return stack;
+            RegistryWrapper.WrapperLookup registries = context.getWorld().getRegistryManager();
+            return UnidentifiedItemHandler.wrapToMystery(stack, registries);
+        }
     }
 
     @Override

@@ -3,10 +3,14 @@ package net.pixeldreamstudios.unidentifieditems.util;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.component.ComponentType;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
 import net.minecraft.registry.Registries;
 import net.minecraft.server.command.CommandManager;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.text.Text;
+import net.pixeldreamstudios.unidentifieditems.config.UnidentifiedItemsConfig;
 
 public final class UnidentifiedCommands {
     public static void register() {
@@ -14,18 +18,33 @@ public final class UnidentifiedCommands {
             LiteralArgumentBuilder<ServerCommandSource> root = CommandManager.literal("unidentified");
 
             root.then(CommandManager.literal("apply").executes(ctx -> {
-                var player = ctx.getSource().getPlayerOrThrow();
-                var stack = player.getMainHandStack();
-                UnidentifiedItemHandler.makeUnidentified(stack);
-                ctx.getSource().sendFeedback(() -> Text.literal("Applied unidentified to main-hand item."), false);
+                ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+                ItemStack stack = player.getMainHandStack();
+                if (stack.isEmpty()) {
+                    ctx.getSource().sendFeedback(() -> Text.literal("No item in main hand."), false);
+                    return 1;
+                }
+                if (UnidentifiedItemsConfig.INSTANCE.simple_mode) {
+                    UnidentifiedItemHandler.makeUnidentifiedSimple(stack);
+                    ctx.getSource().sendFeedback(() -> Text.literal("Applied unidentified (simple) to main-hand item."), false);
+                } else {
+                    ItemStack wrapped = UnidentifiedItemHandler.wrapToMystery(stack, player.getRegistryManager());
+                    player.equipStack(EquipmentSlot.MAINHAND, wrapped);
+                    ctx.getSource().sendFeedback(() -> Text.literal("Replaced with Mystery Item."), false);
+                }
                 return 1;
             }));
 
             root.then(CommandManager.literal("identify").executes(ctx -> {
-                var player = ctx.getSource().getPlayerOrThrow();
-                var stack = player.getMainHandStack();
-                UnidentifiedItemHandler.identify(stack);
-                ctx.getSource().sendFeedback(() -> Text.literal("Identified main-hand item."), false);
+                ServerPlayerEntity player = ctx.getSource().getPlayerOrThrow();
+                ItemStack stack = player.getMainHandStack();
+                if (stack.isEmpty()) {
+                    ctx.getSource().sendFeedback(() -> Text.literal("No item in main hand."), false);
+                    return 1;
+                }
+                ItemStack out = UnidentifiedItemHandler.identifyReturnNew(stack, player.getRegistryManager());
+                player.equipStack(EquipmentSlot.MAINHAND, out);
+                ctx.getSource().sendFeedback(() -> Text.literal("Identified."), false);
                 return 1;
             }));
 

@@ -1,4 +1,6 @@
 {
   "item.unidentified-items.identify_scroll": "Identify Scroll",
-  "itemGroup.unidentified_items": "Unidentified Items"
+  "itemGroup.unidentified_items": "Unidentified Items",
+  "item.unidentified-items.mystery_item": "Unidentified Item",
+  "item.unidentified-items.mystery_item_tooltip": "Use an Identify Scroll to identify this item."
 }

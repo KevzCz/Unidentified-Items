@@ -10,7 +10,6 @@ import net.minecraft.util.Identifier;
 import net.pixeldreamstudios.unidentifieditems.UnidentifiedItems;
 
 public final class ModItemGroups {
-
     public static final ItemGroup GROUP = Registry.register(
             Registries.ITEM_GROUP,
             Identifier.of(UnidentifiedItems.MOD_ID, "general"),
@@ -19,9 +18,10 @@ public final class ModItemGroups {
                     .displayName(Text.translatable("itemGroup.unidentified_items"))
                     .entries((ctx, entries) -> {
                         entries.add(ModItems.IDENTIFY_SCROLL);
+                        entries.add(ModItems.MYSTERY_ITEM);
                     })
                     .build()
     );
 
-    public static void register() {  }
+    public static void register() { }
 }
